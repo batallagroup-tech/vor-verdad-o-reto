@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Flame, ChevronRight } from 'lucide-react';
 import { GameMode } from '../types';
 import { GAME_MODES } from '../constants';
 import AdMobBanner from '../components/AdMobBanner';
-import { getActiveSeasonalPack, SEASONAL_PACKS } from '../services/seasonalService';
+import { getActiveSeasonalPack } from '../services/seasonalService';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -40,9 +40,9 @@ export function ModeScreen({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="flex-1 flex flex-col"
+      className="flex-1 flex flex-col h-full min-h-0 overflow-hidden relative"
     >
-      <div className="mb-4 flex items-center gap-4">
+      <div className="mb-3 flex items-center gap-4 shrink-0">
         <button onClick={onBack} className="p-2 rounded-full bg-white/5 border border-white/10"><ArrowLeft className="w-3 h-3 text-white" /></button>
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
@@ -53,25 +53,28 @@ export function ModeScreen({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
+      <div 
+        className="flex-1 overflow-y-auto min-h-0 pr-1 pb-52 custom-scrollbar"
+        style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+      >
         {/* Seasonal Pack Banner if Active */}
         {activeSeasonal && (
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-orange-500/20 via-pink-500/20 to-purple-500/20 border border-orange-500/40 relative overflow-hidden"
+            className={`mb-4 p-3.5 rounded-2xl bg-gradient-to-r ${activeSeasonal.badgeBg} border relative overflow-hidden`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <span className="text-2xl">{activeSeasonal.icon}</span>
                 <div className="flex flex-col text-left">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[9px] font-black text-orange-400 uppercase tracking-widest bg-orange-500/20 px-1.5 py-0.5 rounded">
-                      🎉 Evento de Temporada
+                    <span className={`text-[9px] font-black ${activeSeasonal.badgeText} uppercase tracking-widest bg-black/30 px-1.5 py-0.5 rounded`}>
+                      {activeSeasonal.tag}
                     </span>
                   </div>
                   <span className="text-xs font-black text-white">{activeSeasonal.name}</span>
-                  <span className="text-[8px] text-slate-300 font-medium">{activeSeasonal.description}</span>
+                  <span className="text-[9px] text-slate-200 font-medium">{activeSeasonal.description}</span>
                 </div>
               </div>
             </div>
@@ -177,19 +180,20 @@ export function ModeScreen({
         </div>
       </div>
 
-      <div className="mt-auto pt-6 pb-6">
+      {/* Botón Siguiente fijo con fondo negro sólido continuo hasta el borde inferior */}
+      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto px-6 pt-3 pb-[68px] bg-black border-t border-white/5 z-40 shadow-[0_-12px_24px_rgba(0,0,0,0.9)]">
         <button 
           disabled={selectedModes.length === 0}
           onClick={() => {
             hapticFeedback(30);
             onNext();
           }}
-          className="w-full py-4 bg-white text-black rounded-full font-black text-lg shadow-2xl shadow-white/10 disabled:opacity-30 flex items-center justify-center gap-2 group transition-all text-center mb-6"
+          className="w-full py-3.5 bg-white text-black rounded-full font-black text-lg shadow-2xl shadow-white/10 disabled:opacity-30 flex items-center justify-center gap-2 group transition-all text-center active:scale-95"
         >
           {t('next')} <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
         </button>
-        <AdMobBanner />
       </div>
+      <AdMobBanner />
     </motion.div>
   );
 }

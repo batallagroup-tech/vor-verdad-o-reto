@@ -6,6 +6,7 @@ import { OFFLINE_CHALLENGES } from './constants';
 import { fetchChallenge, resetSessionHistory, clearCache } from './services/challengeService';
 import { initAds } from './services/ads';
 import { soundService } from './services/soundService';
+import { getActiveSeasonalPack } from './services/seasonalService';
 
 // Screens
 import { SplashScreen } from './screens/SplashScreen';
@@ -19,6 +20,8 @@ import { GameScreen, PlayerJokerState } from './screens/GameScreen';
 import { SettingsModal } from './components/SettingsModal';
 import { AgeVerificationModal } from './components/AgeVerificationModal';
 import { CustomChallengesModal } from './components/CustomChallengesModal';
+import { SeasonalOverlay } from './components/SeasonalOverlay';
+import AdMobBanner from './components/AdMobBanner';
 
 type Screen = 'splash' | 'setup' | 'pairings' | 'mode' | 'intensity' | 'game';
 
@@ -108,7 +111,7 @@ export default function App() {
   const [showPunishment, setShowPunishment] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCustomChallenges, setShowCustomChallenges] = useState(false);
-  const [showAdultModes, setShowAdultModes] = useState(false);
+  const [showAdultModes, setShowAdultModes] = useState(true);
   const [ageVerified, setAgeVerified] = useState(false);
   const [showAgeVerification, setShowAgeVerification] = useState(false);
   const [pendingMode, setPendingMode] = useState<GameMode | null>(null);
@@ -215,7 +218,16 @@ export default function App() {
   const handleSetupNext = () => {
     hapticFeedback(20);
     soundService.playCardFlipSound();
-    if (players.length > 2) {
+    if (allowedPairings.length === 0) {
+      const hasMale = players.some((p) => p.gender === 'male');
+      const hasFemale = players.some((p) => p.gender === 'female');
+      if (hasMale && hasFemale) {
+        setAllowedPairings(['MF']);
+      } else {
+        setAllowedPairings(['MF']);
+      }
+    }
+    if (players.length >= 2) {
       setScreen('pairings');
     } else {
       setScreen('mode');
@@ -246,7 +258,7 @@ export default function App() {
     hapticFeedback(10);
     soundService.playCardFlipSound();
     if (screen === 'pairings') setScreen('setup');
-    else if (screen === 'mode') setScreen(players.length > 2 ? 'pairings' : 'setup');
+    else if (screen === 'mode') setScreen(players.length >= 2 ? 'pairings' : 'setup');
     else if (screen === 'intensity') setScreen('mode');
     else if (screen === 'game') setScreen('intensity');
   };
@@ -373,21 +385,41 @@ export default function App() {
   // ── Render ────────────────────────────────────────────────────────────────
   const currentPlayer = players[turnIndex];
   const currentJokers = currentPlayer ? (playerJokers[currentPlayer.id] || { pass: true, double: true, shield: true }) : { pass: true, double: true, shield: true };
+  const activeSeasonal = getActiveSeasonalPack();
 
   return (
-    <div className="min-h-screen bg-black text-white font-sans selection:bg-pink-500/30 overflow-x-hidden">
-      <main className="relative z-10 max-w-md mx-auto px-6 pt-12 pb-28 min-h-screen flex flex-col">
+    <div className={`bg-black text-white font-sans selection:bg-pink-500/30 overflow-x-hidden relative ${screen === 'mode' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'}`}>
+      {screen !== 'splash' && <SeasonalOverlay pack={activeSeasonal} />}
+      {screen !== 'splash' && <AdMobBanner />}
+
+      <main className={`relative z-10 max-w-md mx-auto px-6 flex flex-col ${screen === 'mode' ? 'h-full flex-1 min-h-0 overflow-hidden pt-8 pb-0' : 'min-h-screen pt-12 pb-28'}`}>
 
         {/* Header */}
         {screen !== 'splash' && (
-          <header className="flex justify-between items-center mt-2 mb-8">
+          <header className={`flex justify-between items-center mt-2 ${screen === 'mode' ? 'mb-4 shrink-0' : 'mb-8'}`}>
             <div className="flex flex-col">
-              <span className="text-[10px] font-black text-pink-500 uppercase tracking-[0.3em] mb-1">
-                {screen.toUpperCase()}
-              </span>
-              <h1 className="text-4xl font-black tracking-tighter">
-                V<span className="text-pink-500">O</span>R
-              </h1>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] font-black text-pink-500 uppercase tracking-[0.3em]">
+                  {screen.toUpperCase()}
+                </span>
+                {activeSeasonal && (
+                  <span
+                    className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r ${activeSeasonal.badgeBg} border ${activeSeasonal.badgeText} flex items-center gap-1`}
+                  >
+                    <span>{activeSeasonal.tag}</span>
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-4xl font-black tracking-tighter">
+                  V<span className="text-pink-500">O</span>R
+                </h1>
+                {activeSeasonal && (
+                  <span className="text-2xl animate-bounce" style={{ animationDuration: '2.8s' }}>
+                    {activeSeasonal.icon}
+                  </span>
+                )}
+              </div>
             </div>
             <div className="flex gap-2">
               <button
@@ -420,6 +452,7 @@ export default function App() {
           {screen === 'pairings' && (
             <PairingsScreen
               key="pairings"
+              players={players}
               allowedPairings={allowedPairings}
               setAllowedPairings={setAllowedPairings}
               onBack={goBack}

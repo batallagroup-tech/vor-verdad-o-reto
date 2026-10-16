@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, RotateCcw, Volume2, VolumeX, Sparkles, Shield, RefreshCw, Zap, X } from 'lucide-react';
 import { Player, GameMode, Intensity, Challenge } from '../types';
 import AdMobBanner from '../components/AdMobBanner';
+import { RateAppModal } from '../components/RateAppModal';
 import { soundService } from '../services/soundService';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
@@ -59,6 +60,7 @@ export function GameScreen({
   const [showJokerModal, setShowJokerModal] = useState(false);
   const [selectingTargetForPass, setSelectingTargetForPass] = useState(false);
   const [soundActive, setSoundActive] = useState(() => soundService.isEnabled());
+  const [showRateModal, setShowRateModal] = useState(false);
 
   // Activar alarma continua cuando el tiempo llegue a 0
   useEffect(() => {
@@ -86,6 +88,17 @@ export function GameScreen({
   const handleFinishTurn = () => {
     soundService.stopAlarmLoop();
     soundService.playSuccessSound();
+
+    if (typeof window !== 'undefined') {
+      const currentCount = parseInt(localStorage.getItem('vor_turns_played') || '0', 10) + 1;
+      localStorage.setItem('vor_turns_played', currentCount.toString());
+      const hasRated = localStorage.getItem('vor_has_rated') === 'true';
+
+      if (!hasRated && (currentCount === 12 || (currentCount > 12 && currentCount % 25 === 0))) {
+        setShowRateModal(true);
+      }
+    }
+
     nextTurn();
   };
 
@@ -488,6 +501,22 @@ export function GameScreen({
                   )}
                 </motion.div>
               </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showRateModal && (
+              <RateAppModal
+                onClose={() => setShowRateModal(false)}
+                onRate={() => {
+                  if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
+                  setShowRateModal(false);
+                }}
+                onNeverShowAgain={() => {
+                  if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
+                  setShowRateModal(false);
+                }}
+              />
             )}
           </AnimatePresence>
 

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { RotateCcw, User, Sparkles, Share2, Loader2 } from 'lucide-react';
 import { shareAppWithImage } from '../services/shareService';
 import { soundService } from '../services/soundService';
+import { APP_VERSION } from '../version';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pattern);
@@ -87,6 +88,17 @@ export function SettingsModal({
           </button>
 
           <button
+            onClick={() => {
+              hapticFeedback(20);
+              const url = 'https://play.google.com/store/apps/details?id=com.batallagroup.vor';
+              if (typeof window !== 'undefined') window.open(url, '_system') || (window.location.href = url);
+            }}
+            className="w-full py-3 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-2xl font-bold flex items-center justify-center gap-2 text-xs hover:bg-amber-500/20 transition-all"
+          >
+            <Sparkles className="w-4 h-4 text-amber-400" /> Califícanos (5 Estrellas)
+          </button>
+
+          <button
             onClick={onGoToSetup}
             className="w-full py-3 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded-2xl font-bold flex items-center justify-center gap-2 text-xs"
           >
@@ -103,12 +115,29 @@ export function SettingsModal({
 
         <div className="pt-4 border-t border-white/5 text-center space-y-1">
           <p className="text-[8px] font-bold text-slate-600 uppercase tracking-widest">
-            {t('version_label')}: 1.6.6
+            {t('version_label')}: {APP_VERSION}
           </p>
           <p className="text-[8px] font-bold text-slate-600 uppercase tracking-widest">
             {t('developer_label')}
           </p>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Batalla Group</p>
+          <div>
+            <a
+              href="https://batallagroup-tech.github.io/batallagroup-website/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                e.preventDefault();
+                hapticFeedback(20);
+                const url = 'https://batallagroup-tech.github.io/batallagroup-website/';
+                if (typeof window !== 'undefined') {
+                  window.open(url, '_system') || (window.location.href = url);
+                }
+              }}
+              className="inline-flex items-center gap-1 text-[11px] font-black text-pink-500 hover:text-pink-400 uppercase tracking-wider transition-colors active:scale-95 cursor-pointer py-1 px-2 rounded-lg bg-pink-500/10 border border-pink-500/20"
+            >
+              Batalla Group ↗
+            </a>
+          </div>
         </div>
 
         <button

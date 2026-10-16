@@ -42,7 +42,6 @@ export function SetupScreen({
         <h2 className="text-2xl font-black mb-1">{t('setup')}</h2>
         <div className="flex justify-between items-center">
           <p className="text-slate-500 text-xs font-medium">{t('setup_desc')}</p>
-          <span className="text-[8px] font-bold text-slate-700 uppercase tracking-widest">v1.6.4</span>
         </div>
       </div>
 

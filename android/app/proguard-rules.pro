@@ -15,9 +15,13 @@
 -keepattributes *Annotation*
 -dontwarn com.getcapacitor.**
 
-# Google Mobile Ads / AdMob
+# Google Mobile Ads / AdMob & Capacitor AdMob Plugin
+-keep class com.getcapacitor.community.admob.** { *; }
+-dontwarn com.getcapacitor.community.admob.**
 -keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.** { *; }
 -dontwarn com.google.android.gms.ads.**
+-dontwarn com.google.ads.**
 
 # AndroidX and WebKit
 -keepclassmembers class * extends android.webkit.WebViewClient {
