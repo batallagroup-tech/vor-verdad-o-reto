@@ -5,15 +5,10 @@ export default function AdMobBanner() {
   useEffect(() => {
     const timer = setTimeout(() => {
       showBannerAd();
-    }, 200);
-
-    const interval = setInterval(() => {
-      showBannerAd();
-    }, 15000);
+    }, 300);
 
     return () => {
       clearTimeout(timer);
-      clearInterval(interval);
     };
   }, []);
 

@@ -24,7 +24,7 @@ export function SplashScreen({ t }: SplashScreenProps) {
           <h1 className="text-7xl font-black tracking-tighter text-white">V<span className="text-black/20">O</span>R</h1>
         </div>
         <h2 className="text-4xl font-black tracking-tighter mb-1 text-white">VOR</h2>
-        <p className="text-[10px] font-bold text-pink-500 uppercase tracking-[0.2em] mb-8">Desarrollado por Batalla Group</p>
+        <p className="text-[10px] font-bold text-pink-500 uppercase tracking-[0.2em] mb-8">{t('developed_by')}</p>
         <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
           <motion.div 
             initial={{ x: '-100%' }}

@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, User, Users, ShieldCheck, Check, ChevronRight, Info } from 'lucide-react';
 import { Player } from '../types';
-import AdMobBanner from '../components/AdMobBanner';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -64,10 +63,10 @@ export function PairingsScreen({
       !allowedPairings.includes('GROUP'));
 
   const options = [
-    { id: 'MF', label: t('pairing_mf'), sub: 'Solo sexo opuesto', icons: ['male', 'female'] },
-    { id: 'MM', label: t('pairing_mm'), sub: 'Entre hombres', icons: ['male', 'male'] },
-    { id: 'FF', label: t('pairing_ff'), sub: 'Entre mujeres', icons: ['female', 'female'] },
-    { id: 'GROUP', label: t('pairing_group'), sub: 'Dinámicas grupales', icons: ['male', 'female'] },
+    { id: 'MF', label: t('pairing_mf'), sub: t('pairing_mf_sub'), icons: ['male', 'female'] },
+    { id: 'MM', label: t('pairing_mm'), sub: t('pairing_mm_sub'), icons: ['male', 'male'] },
+    { id: 'FF', label: t('pairing_ff'), sub: t('pairing_ff_sub'), icons: ['female', 'female'] },
+    { id: 'GROUP', label: t('pairing_group'), sub: t('pairing_group_sub'), icons: ['male', 'female'] },
   ];
 
   return (
@@ -91,7 +90,7 @@ export function PairingsScreen({
 
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-slate-300">
           <Users className="w-3 h-3 text-pink-400" />
-          <span>{players.length} jug.</span>
+          <span>{players.length} {t('players_short')}</span>
           <span className="text-blue-400">({maleCount}♂</span>
           <span className="text-pink-400">{femaleCount}♀)</span>
         </div>
@@ -130,7 +129,7 @@ export function PairingsScreen({
                 <span className="font-black text-[11px] uppercase tracking-tight text-center leading-tight text-white">
                   {p.label}
                 </span>
-                <span className="text-[9px] text-slate-400 font-medium mt-0.5">{p.sub}</span>
+                <span className="text-[9px] text-slate-400 font-medium mt-0.5 text-center">{p.sub}</span>
               </div>
               {isSelected && (
                 <div className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-pink-500 flex items-center justify-center">
@@ -154,20 +153,20 @@ export function PairingsScreen({
         }`}
       >
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+          <div className="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="flex flex-col text-left">
             <span className="font-black text-xs uppercase tracking-tight text-white">
-              Solo Individual (Sin interacción física)
+              {t('pairing_solo')}
             </span>
             <span className="text-[10px] text-slate-400 font-medium">
-              Puros retos y verdades individuales para cada jugador
+              {t('pairing_solo_sub')}
             </span>
           </div>
         </div>
         {allowedPairings.includes('SOLO') && (
-          <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center">
+          <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
             <Check className="w-3 h-3 text-white" />
           </div>
         )}
@@ -182,9 +181,7 @@ export function PairingsScreen({
         >
           <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <p className="text-[10px] text-amber-200/90 leading-relaxed font-medium">
-            {isAllMale
-              ? 'Todos los jugadores son hombres y elegiste Hombre + Mujer: no saldrán retos de interacción entre ustedes, únicamente verdades y retos individuales.'
-              : 'Todas las jugadoras son mujeres y elegiste Hombre + Mujer: no saldrán retos de interacción entre ustedes, únicamente verdades y retos individuales.'}
+            {isAllMale ? t('pairing_warn_all_male') : t('pairing_warn_all_female')}
           </p>
         </motion.div>
       )}
@@ -200,7 +197,6 @@ export function PairingsScreen({
         >
           {t('next')} <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
         </button>
-        <AdMobBanner />
       </div>
     </motion.div>
   );

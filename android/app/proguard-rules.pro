@@ -4,24 +4,21 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Capacitor Core and Plugins
--keep public class * extends com.getcapacitor.Plugin
--keep public class com.getcapacitor.** { *; }
+# Capacitor Core and Plugins (reflection entrypoints only)
+-keep public class * extends com.getcapacitor.Plugin {
+    public <init>(...);
+    @com.getcapacitor.PluginMethod public void *(com.getcapacitor.PluginCall);
+}
+-keep public class * extends com.getcapacitor.BridgeActivity { *; }
 -keep class * extends com.getcapacitor.Bridge
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
+    @com.getcapacitor.annotation.CapacitorPlugin *;
+    @com.getcapacitor.NativePlugin *;
 }
--keepattributes JavascriptInterface
--keepattributes *Annotation*
+-keepattributes JavascriptInterface,*Annotation*,Signature,InnerClasses,EnclosingMethod
 -dontwarn com.getcapacitor.**
-
-# Google Mobile Ads / AdMob & Capacitor AdMob Plugin
--keep class com.getcapacitor.community.admob.** { *; }
 -dontwarn com.getcapacitor.community.admob.**
--keep class com.google.android.gms.ads.** { *; }
--keep class com.google.ads.** { *; }
--dontwarn com.google.android.gms.ads.**
--dontwarn com.google.ads.**
 
 # AndroidX and WebKit
 -keepclassmembers class * extends android.webkit.WebViewClient {

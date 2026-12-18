@@ -31,7 +31,7 @@ export function PlayerInput({ onAdd, t }: PlayerInputProps) {
           type="text" 
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="..."
+          placeholder={t('player_placeholder')}
           className="w-full p-3.5 bg-white/5 border border-white/10 rounded-2xl focus:outline-none focus:border-pink-500/50 transition-all font-bold text-sm px-5"
         />
       </div>

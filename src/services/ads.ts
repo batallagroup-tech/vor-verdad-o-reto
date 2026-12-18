@@ -87,6 +87,7 @@ export async function showBannerAd(forceRecreate = false) {
     if (forceRecreate) {
       try {
         await AdMob.removeBanner();
+        await new Promise((r) => setTimeout(r, 250));
       } catch (_) {}
       _bannerViewCreated = false;
       _bannerLoaded = false;

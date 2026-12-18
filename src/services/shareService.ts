@@ -173,8 +173,12 @@ export async function generatePromoCardBase64(): Promise<string> {
 /**
  * Executes direct native Android Share with image file attached
  */
-export async function shareAppWithImage(): Promise<void> {
-  const shareText = '¡Descarga Verdad o Reto (VOR) y juega las mejores partidas con tus amigos o en pareja! 🔥🍻\n\nDescárgala gratis en Google Play:\nhttps://play.google.com/store/apps/details?id=com.batallagroup.vor';
+export async function shareAppWithImage(lang: string = 'es'): Promise<void> {
+  const isEs = lang.startsWith('es');
+  const shareText = isEs
+    ? '¡Descarga Verdad o Reto (VOR) y juega las mejores partidas con tus amigos o en pareja! 🔥🍻\n\nDescárgala gratis en Google Play:\nhttps://play.google.com/store/apps/details?id=com.batallagroup.vor'
+    : 'Download Truth or Dare (VOR) and play the wildest party & couples challenges 100% offline! 🔥🥂\n\nGet it free on Google Play:\nhttps://play.google.com/store/apps/details?id=com.batallagroup.vor';
+  const dialogTitle = isEs ? 'Compartir VOR con amigos' : 'Share VOR with friends';
 
   try {
     const base64Data = await generatePromoCardBase64();
@@ -192,7 +196,7 @@ export async function shareAppWithImage(): Promise<void> {
       text: shareText,
       url: 'https://play.google.com/store/apps/details?id=com.batallagroup.vor',
       files: [savedFile.uri],
-      dialogTitle: 'Compartir VOR con amigos'
+      dialogTitle
     });
     return;
   } catch (error) {
@@ -205,7 +209,7 @@ export async function shareAppWithImage(): Promise<void> {
       title: 'VOR - Verdad o Reto',
       text: shareText,
       url: 'https://play.google.com/store/apps/details?id=com.batallagroup.vor',
-      dialogTitle: 'Compartir VOR con amigos'
+      dialogTitle
     });
     return;
   } catch (_) {}

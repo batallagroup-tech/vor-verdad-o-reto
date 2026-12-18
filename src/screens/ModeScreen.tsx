@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, Check, Flame, ChevronRight } from 'lucide-react';
 import { GameMode } from '../types';
 import { GAME_MODES } from '../constants';
-import AdMobBanner from '../components/AdMobBanner';
 import { getActiveSeasonalPack } from '../services/seasonalService';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
@@ -13,6 +12,7 @@ const hapticFeedback = (pattern: number | number[] = 10) => {
 };
 
 interface ModeScreenProps {
+  language?: string;
   selectedModes: GameMode[];
   handleModeToggle: (m: GameMode) => void;
   showAdultModes: boolean;
@@ -24,6 +24,7 @@ interface ModeScreenProps {
 }
 
 export function ModeScreen({ 
+  language = 'es',
   selectedModes, 
   handleModeToggle, 
   showAdultModes, 
@@ -32,7 +33,7 @@ export function ModeScreen({
   onNext, 
   t 
 }: ModeScreenProps) {
-  const activeSeasonal = getActiveSeasonalPack();
+  const activeSeasonal = getActiveSeasonalPack(language);
 
   return (
     <motion.div 
@@ -45,11 +46,11 @@ export function ModeScreen({
       <div className="mb-3 flex items-center gap-4 shrink-0">
         <button onClick={onBack} className="p-2 rounded-full bg-white/5 border border-white/10"><ArrowLeft className="w-3 h-3 text-white" /></button>
         <div className="flex flex-col">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-xl font-black text-white">{t('mode_title')}</h2>
-            <span className="text-xs text-pink-400 font-medium">(puedes seleccionar más de uno)</span>
+            <span className="text-xs text-pink-400 font-medium">{t('mode_multi_hint')}</span>
           </div>
-          <span className="text-[10px] text-slate-400">Combina los modos que prefieras</span>
+          <span className="text-[10px] text-slate-400">{t('mode_combine_sub')}</span>
         </div>
       </div>
 
@@ -95,12 +96,12 @@ export function ModeScreen({
                 onClick={() => handleModeToggle(m)}
                 className={`w-full p-2.5 rounded-full border-2 transition-all text-left flex items-center gap-3 relative overflow-hidden group ${selectedModes.find(sm => sm.id === m.id) ? `border-pink-500 bg-pink-500/10 shadow-[0_0_15px_rgba(236,72,153,0.1)]` : 'border-white/10 bg-white/5'}`}
               >
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-base bg-white/5 ${selectedModes.find(sm => sm.id === m.id) ? 'bg-pink-500/20' : ''}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-base bg-white/5 shrink-0 ${selectedModes.find(sm => sm.id === m.id) ? 'bg-pink-500/20' : ''}`}>
                   {m.icon}
                 </div>
-                <div className="flex flex-col">
-                  <span className={`font-black text-sm transition-colors ${selectedModes.find(sm => sm.id === m.id) ? 'text-pink-400' : 'text-white'}`}>{m.name}</span>
-                  <span className="text-[8px] text-slate-500 font-medium leading-none">{m.description}</span>
+                <div className="flex flex-col pr-6">
+                  <span className={`font-black text-sm transition-colors ${selectedModes.find(sm => sm.id === m.id) ? 'text-pink-400' : 'text-white'}`}>{t(`mode_${m.id}`)}</span>
+                  <span className="text-[8px] text-slate-500 font-medium leading-none">{t(`mode_desc_${m.id}`)}</span>
                 </div>
                 {selectedModes.find(sm => sm.id === m.id) && (
                   <motion.div 
@@ -156,10 +157,10 @@ export function ModeScreen({
                     onClick={() => handleModeToggle(m)}
                     className={`w-full p-2.5 rounded-full border-2 transition-all text-left flex items-center gap-3 relative overflow-hidden group ${selectedModes.find(sm => sm.id === m.id) ? `border-pink-500 bg-pink-500/10 shadow-[0_0_15px_rgba(236,72,153,0.1)]` : 'border-white/10 bg-white/5'}`}
                   >
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-base bg-white/5 ${selectedModes.find(sm => sm.id === m.id) ? 'bg-pink-500/20' : ''}`}>
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-base bg-white/5 shrink-0 ${selectedModes.find(sm => sm.id === m.id) ? 'bg-pink-500/20' : ''}`}>
                       {m.icon}
                     </div>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col pr-6">
                       <span className={`font-black text-sm transition-colors ${selectedModes.find(sm => sm.id === m.id) ? 'text-pink-400' : 'text-white'}`}>{t(`mode_${m.id}`)}</span>
                       <span className="text-[8px] text-slate-500 font-medium leading-none">{t(`mode_desc_${m.id}`)}</span>
                     </div>
@@ -193,9 +194,6 @@ export function ModeScreen({
           {t('next')} <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
         </button>
       </div>
-      <AdMobBanner />
     </motion.div>
   );
 }
-
-

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, RotateCcw, Volume2, VolumeX, Sparkles, Shield, RefreshCw, Zap, X } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Volume2, VolumeX, Sparkles, Shield, RefreshCw, Zap, X, Share2 } from 'lucide-react';
 import { Player, GameMode, Intensity, Challenge } from '../types';
-import AdMobBanner from '../components/AdMobBanner';
 import { RateAppModal } from '../components/RateAppModal';
 import { soundService } from '../services/soundService';
 
@@ -35,6 +34,7 @@ interface GameScreenProps {
   setShowPunishment: (show: boolean) => void;
   onUseJoker?: (jokerType: 'pass' | 'double' | 'shield', targetPlayer?: Player) => void;
   t: (key: string) => string;
+  key?: string;
 }
 
 export function GameScreen({
@@ -51,6 +51,7 @@ export function GameScreen({
   handleChallenge,
   nextTurn,
   onBack,
+  shareChallenge,
   startTimer,
   setShowPunishment,
   onUseJoker,
@@ -94,7 +95,7 @@ export function GameScreen({
       localStorage.setItem('vor_turns_played', currentCount.toString());
       const hasRated = localStorage.getItem('vor_has_rated') === 'true';
 
-      if (!hasRated && (currentCount === 12 || (currentCount > 12 && currentCount % 25 === 0))) {
+      if (!hasRated && (currentCount === 4 || (currentCount > 4 && (currentCount - 4) % 12 === 0))) {
         setShowRateModal(true);
       }
     }
@@ -143,9 +144,9 @@ export function GameScreen({
             </div>
 
             <h2 className="text-3xl font-black tracking-tighter text-white">{player.name}</h2>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap justify-center">
               <span className="px-2.5 py-0.5 bg-white/5 rounded-full text-[8px] font-black border border-white/10 uppercase tracking-widest text-white">
-                {selectedModes.length > 1 ? 'Mix de Modos' : t(`mode_${selectedModes[0]?.id}`)}
+                {selectedModes.length > 1 ? t('mix_modes') : t(`mode_${selectedModes[0]?.id}`)}
               </span>
               <span className="px-2.5 py-0.5 bg-white/5 rounded-full text-[8px] font-black border border-white/10 uppercase tracking-widest text-pink-500">
                 {t(`intensity_${intensity}`)}
@@ -161,7 +162,7 @@ export function GameScreen({
                 soundService.playTruthSound();
                 handleChallenge('truth');
               }}
-              className="py-4 bg-white/5 border border-white/10 rounded-2xl font-black text-xl text-white transition-all shadow-lg hover:border-blue-500/50 flex items-center justify-center gap-2"
+              className="py-4 px-3 bg-white/5 border border-white/10 rounded-2xl font-black text-xl text-white transition-all shadow-lg hover:border-blue-500/50 flex items-center justify-center gap-2"
             >
               <span>{t('truth')}</span>
             </motion.button>
@@ -172,7 +173,7 @@ export function GameScreen({
                 soundService.playDareSound();
                 handleChallenge('dare');
               }}
-              className="py-4 bg-white/5 border border-white/10 rounded-2xl font-black text-xl text-white transition-all shadow-lg hover:border-pink-500/50 flex items-center justify-center gap-2"
+              className="py-4 px-3 bg-white/5 border border-white/10 rounded-2xl font-black text-xl text-white transition-all shadow-lg hover:border-pink-500/50 flex items-center justify-center gap-2"
             >
               <span>{t('dare')}</span>
             </motion.button>
@@ -180,19 +181,19 @@ export function GameScreen({
 
           {intensity === 'progressive' && (() => {
             const prog = historyLength < 4
-              ? { lvl: 1, name: 'Suave ☁️', pct: Math.min(100, (historyLength / 4) * 20) }
+              ? { lvl: 1, name: `${t('intensity_low')} ☁️`, pct: Math.min(100, (historyLength / 4) * 20) }
               : historyLength < 8
-              ? { lvl: 2, name: 'Medio ⛅', pct: 20 + ((historyLength - 4) / 4) * 20 }
+              ? { lvl: 2, name: `${t('intensity_medium')} ⛅`, pct: 20 + ((historyLength - 4) / 4) * 20 }
               : historyLength < 13
-              ? { lvl: 3, name: 'Alto ☀️', pct: 40 + ((historyLength - 8) / 5) * 20 }
+              ? { lvl: 3, name: `${t('intensity_high')} ☀️`, pct: 40 + ((historyLength - 8) / 5) * 20 }
               : historyLength < 18
-              ? { lvl: 4, name: 'Picante 🌶️', pct: 60 + ((historyLength - 13) / 5) * 20 }
-              : { lvl: 5, name: 'Extremo 🌋', pct: 100 };
+              ? { lvl: 4, name: `${t('mode_dirty')} 🌶️`, pct: 60 + ((historyLength - 13) / 5) * 20 }
+              : { lvl: 5, name: `${t('intensity_extreme')} 🌋`, pct: 100 };
 
             return (
               <div className="w-full max-w-[220px] mx-auto space-y-1.5 mb-6 bg-white/5 border border-white/10 rounded-2xl p-2.5">
                 <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-wider">
-                  <span className="text-pink-400">🔥 Nivel {prog.lvl}: {prog.name}</span>
+                  <span className="text-pink-400">🔥 {t('level')} {prog.lvl}: {prog.name}</span>
                   <span className="text-slate-400">{Math.round(prog.pct)}%</span>
                 </div>
                 <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
@@ -206,7 +207,6 @@ export function GameScreen({
             );
           })()}
 
-          <AdMobBanner />
         </div>
       ) : (
         /* ── Challenge Card ── */
@@ -222,7 +222,7 @@ export function GameScreen({
                 : 'border-pink-500/50 bg-gradient-to-b from-pink-950/20 to-black/60'
             }`}
           >
-            {/* Top controls: Sound */}
+            {/* Top controls: Sound & Share */}
             <div className="absolute top-4 left-4">
               <button
                 onClick={toggleSound}
@@ -231,6 +231,17 @@ export function GameScreen({
                 {soundActive ? <Volume2 className="w-3.5 h-3.5 text-pink-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
               </button>
             </div>
+            {shareChallenge && (
+              <div className="absolute top-4 right-4">
+                <button
+                  onClick={shareChallenge}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-all border border-white/10"
+                  aria-label="Share challenge"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-pink-400" />
+                </button>
+              </div>
+            )}
 
             {/* Type badge */}
             <div className="mb-3 flex justify-center items-center gap-4 pt-1">
@@ -263,7 +274,7 @@ export function GameScreen({
               >
                 <Zap className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
                 <span className="text-[9px] font-black text-red-300 uppercase tracking-widest">
-                  ¡DOBLE O NADA ACTIVADO!
+                  {t('double_active')}
                 </span>
               </motion.div>
             )}
@@ -286,7 +297,7 @@ export function GameScreen({
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   <span className="text-[10px] font-black text-amber-300 uppercase tracking-wider">
-                    Comodín ({availableJokersCount})
+                    {t('joker_btn')} ({availableJokersCount})
                   </span>
                 </button>
               </div>
@@ -395,7 +406,7 @@ export function GameScreen({
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-amber-400" />
-                      <h3 className="text-base font-black text-white">Comodines ({player.name})</h3>
+                      <h3 className="text-base font-black text-white">{t('jokers_title')} ({player.name})</h3>
                     </div>
                     <button
                       onClick={() => {
@@ -423,8 +434,8 @@ export function GameScreen({
                           <RefreshCw className="w-4 h-4" />
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-white">🔄 Pasar el Reto</span>
-                          <span className="text-[9px] text-slate-400">Obliga a otro jugador a cumplir este reto</span>
+                          <span className="text-xs font-bold text-white">{t('joker_pass_title')}</span>
+                          <span className="text-[9px] text-slate-400">{t('joker_pass_desc')}</span>
                         </div>
                       </button>
 
@@ -444,8 +455,8 @@ export function GameScreen({
                           <Zap className="w-4 h-4" />
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-white">🎲 Doble o Nada</span>
-                          <span className="text-[9px] text-slate-400">¡Si cumples todos pagan castigo; si fallas, castigo x2!</span>
+                          <span className="text-xs font-bold text-white">{t('joker_double_title')}</span>
+                          <span className="text-[9px] text-slate-400">{t('joker_double_desc')}</span>
                         </div>
                       </button>
 
@@ -464,15 +475,15 @@ export function GameScreen({
                           <Shield className="w-4 h-4" />
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-white">🛡️ Escudo de Censura</span>
-                          <span className="text-[9px] text-slate-400">Te salvas de este reto sin ningún castigo</span>
+                          <span className="text-xs font-bold text-white">{t('joker_shield_title')}</span>
+                          <span className="text-[9px] text-slate-400">{t('joker_shield_desc')}</span>
                         </div>
                       </button>
                     </div>
                   ) : (
                     /* Selector de a quién pasarle el reto */
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-blue-300">¿A quién quieres transferirle este reto?</p>
+                      <p className="text-[10px] font-bold text-blue-300">{t('joker_pass_select')}</p>
                       <div className="space-y-1.5 max-h-[160px] overflow-y-auto custom-scrollbar">
                         {otherPlayers.map((p) => (
                           <button
@@ -487,7 +498,7 @@ export function GameScreen({
                             className="w-full p-2.5 bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 rounded-xl text-xs font-bold text-white flex items-center justify-between transition-all"
                           >
                             <span>{p.gender === 'male' ? '👨' : p.gender === 'female' ? '👩' : '👤'} {p.name}</span>
-                            <span className="text-[9px] text-blue-400">Transferir ➔</span>
+                            <span className="text-[9px] text-blue-400">{t('transfer')}</span>
                           </button>
                         ))}
                       </div>
@@ -495,7 +506,7 @@ export function GameScreen({
                         onClick={() => setSelectingTargetForPass(false)}
                         className="w-full py-1.5 text-[10px] text-slate-400 font-bold"
                       >
-                        Volver
+                        {t('back')}
                       </button>
                     </div>
                   )}
@@ -516,11 +527,10 @@ export function GameScreen({
                   if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
                   setShowRateModal(false);
                 }}
+                t={t}
               />
             )}
           </AnimatePresence>
-
-          <AdMobBanner />
         </motion.div>
       )}
     </motion.div>

@@ -156,7 +156,7 @@ export function SeasonalOverlay({ pack }: SeasonalOverlayProps) {
       {pack.id === 'new_year' && (
         <div className="absolute top-1 left-0 right-0 flex justify-center items-center opacity-80">
           <div className="px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[9px] font-black tracking-[0.25em] text-amber-300 uppercase shadow-[0_0_15px_rgba(251,191,36,0.2)]">
-            ✨ ¡FELIZ AÑO NUEVO {pack.yearLabel}! ✨
+            {pack.bannerText || `✨ ¡FELIZ AÑO NUEVO ${pack.yearLabel}! ✨`}
           </div>
         </div>
       )}

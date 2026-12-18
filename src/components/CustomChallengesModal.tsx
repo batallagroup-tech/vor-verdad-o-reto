@@ -66,16 +66,16 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
   };
 
   const getModeLabel = (modeId: string) => {
-    if (!modeId || modeId === 'all' || modeId === 'custom') return '🌟 Todos los modos (General)';
+    if (!modeId || modeId === 'all' || modeId === 'custom') return `🌟 ${t('custom_all_modes')}`;
     const found = GAME_MODES.find(m => m.id === modeId);
-    return found ? `${found.icon} ${found.name}` : modeId;
+    return found ? `${found.icon} ${t(`mode_${found.id}`)}` : modeId;
   };
 
   const familyModes = [
-    { id: 'all', name: 'Todos los modos (General)', icon: '🌟' },
-    ...GAME_MODES.filter(m => m.category === 'family')
+    { id: 'all', name: t('custom_all_modes'), icon: '🌟' },
+    ...GAME_MODES.filter(m => m.category === 'family').map(m => ({ ...m, name: t(`mode_${m.id}`) }))
   ];
-  const adultModes = GAME_MODES.filter(m => m.category === 'adult');
+  const adultModes = GAME_MODES.filter(m => m.category === 'adult').map(m => ({ ...m, name: t(`mode_${m.id}`) }));
 
   return (
     <motion.div
@@ -96,8 +96,8 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">Retos Personalizados</h2>
-              <span className="text-[9px] text-pink-400 font-bold uppercase tracking-widest">Tus propias preguntas</span>
+              <h2 className="text-xl font-black text-white">{t('custom_title')}</h2>
+              <span className="text-[9px] text-pink-400 font-bold uppercase tracking-widest">{t('custom_subtitle')}</span>
             </div>
           </div>
           <button
@@ -118,7 +118,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                 type === 'truth' ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20' : 'bg-white/5 text-slate-400'
               }`}
             >
-              VERDAD
+              {t('truth')}
             </button>
             <button
               onClick={() => { hapticFeedback(10); soundService.playDareSound(); setType('dare'); }}
@@ -126,22 +126,22 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                 type === 'dare' ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/20' : 'bg-white/5 text-slate-400'
               }`}
             >
-              RETO
+              {t('dare')}
             </button>
           </div>
 
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Escribe aquí tu pregunta o reto secreto..."
+            placeholder={t('custom_placeholder')}
             rows={2}
             className="w-full bg-black/40 border border-white/10 rounded-xl p-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-pink-500 transition-colors resize-none"
           />
 
-          {/* Custom Mode Selector Button (100% In-App Themed UI) */}
+          {/* Custom Mode Selector Button */}
           <div className="space-y-1">
             <label className="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1">
-              🎮 Modo de juego asignado:
+              {t('custom_assigned_mode')}
             </label>
             <button
               type="button"
@@ -158,7 +158,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
           {/* Priority / Frequency Selector */}
           <div className="space-y-1 pt-1">
             <label className="text-[9px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-1">
-              ⚡ Frecuencia de aparición:
+              {t('custom_freq_label')}
             </label>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -168,7 +168,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   priority === 'high' ? 'bg-amber-500/30 text-amber-300 border border-amber-500/50 shadow-md shadow-amber-500/20' : 'bg-white/5 text-slate-400 border border-transparent'
                 }`}
               >
-                <span>⚡ Frecuente</span>
+                <span className="truncate max-w-full">{t('custom_freq_high')}</span>
               </button>
               <button
                 type="button"
@@ -177,7 +177,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   priority === 'normal' ? 'bg-white/20 text-white border border-white/40 shadow-md' : 'bg-white/5 text-slate-400 border border-transparent'
                 }`}
               >
-                <span>🎲 Normal</span>
+                <span className="truncate max-w-full">{t('custom_freq_normal')}</span>
               </button>
               <button
                 type="button"
@@ -186,7 +186,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   priority === 'climax' ? 'bg-red-500/30 text-red-300 border border-red-500/50 shadow-md shadow-red-500/20' : 'bg-white/5 text-slate-400 border border-transparent'
                 }`}
               >
-                <span>🔥 Para el final</span>
+                <span className="truncate max-w-full">{t('custom_freq_climax')}</span>
               </button>
             </div>
           </div>
@@ -201,7 +201,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   playerGender === 'any' ? 'bg-white/20 text-white' : 'bg-white/5 text-slate-500'
                 }`}
               >
-                Todos
+                {t('custom_gender_all')}
               </button>
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   playerGender === 'male' ? 'bg-blue-500/30 text-blue-300 border border-blue-500/30' : 'bg-white/5 text-slate-500'
                 }`}
               >
-                👨 Él
+                {t('custom_gender_male')}
               </button>
               <button
                 type="button"
@@ -219,7 +219,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   playerGender === 'female' ? 'bg-pink-500/30 text-pink-300 border border-pink-500/30' : 'bg-white/5 text-slate-500'
                 }`}
               >
-                👩 Ella
+                {t('custom_gender_female')}
               </button>
             </div>
 
@@ -228,7 +228,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
               onClick={handleAdd}
               className="px-4 py-2 bg-pink-500 text-white rounded-xl font-black text-xs shadow-lg shadow-pink-500/20 disabled:opacity-30 flex items-center gap-1.5 transition-all"
             >
-              <Plus className="w-3.5 h-3.5" /> Agregar
+              <Plus className="w-3.5 h-3.5" /> {t('custom_add_btn')}
             </button>
           </div>
         </div>
@@ -236,7 +236,7 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
         {/* Existing Custom Challenges List */}
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar min-h-[100px] max-h-[190px]">
           {customList.length === 0 ? (
-            <p className="text-center text-slate-600 text-xs py-4 font-medium">No tienes retos personalizados aún. ¡Escribe el primero arriba!</p>
+            <p className="text-center text-slate-600 text-xs py-4 font-medium">{t('custom_empty')}</p>
           ) : (
             customList.map((item, idx) => (
               <div
@@ -250,24 +250,24 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                         item.type === 'truth' ? 'bg-blue-500/20 text-blue-400' : 'bg-pink-500/20 text-pink-400'
                       }`}
                     >
-                      {item.type === 'truth' ? 'Verdad' : 'Reto'}
+                      {item.type === 'truth' ? t('truth') : t('dare')}
                     </span>
                     <span className="text-[8px] font-bold text-pink-400/80 bg-pink-500/10 px-1.5 py-0.5 rounded">
                       {getModeLabel(item.modeId)}
                     </span>
                     {item.priority === 'high' && (
                       <span className="text-[8px] font-bold text-amber-400 bg-amber-500/10 px-1 py-0.5 rounded">
-                        ⚡ Frecuente
+                        {t('custom_freq_high')}
                       </span>
                     )}
                     {item.priority === 'climax' && (
                       <span className="text-[8px] font-bold text-red-400 bg-red-500/10 px-1 py-0.5 rounded">
-                        🔥 Para el final
+                        {t('custom_freq_climax')}
                       </span>
                     )}
                     {item.playerGender && item.playerGender !== 'any' && (
                       <span className="text-[8px] font-bold text-slate-400">
-                        {item.playerGender === 'male' ? '👨 Para él' : '👩 Para ella'}
+                        {item.playerGender === 'male' ? t('custom_for_him') : t('custom_for_her')}
                       </span>
                     )}
                   </div>
@@ -302,8 +302,8 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div>
-                  <h3 className="text-sm font-black text-white">Selecciona el Modo</h3>
-                  <p className="text-[9px] text-slate-400">Elige dónde quieres que aparezca este reto</p>
+                  <h3 className="text-sm font-black text-white">{t('custom_select_mode_title')}</h3>
+                  <p className="text-[9px] text-slate-400">{t('custom_select_mode_sub')}</p>
                 </div>
                 <button
                   onClick={() => { hapticFeedback(10); setShowModePicker(false); }}
@@ -314,10 +314,10 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-3 py-2 pr-1 custom-scrollbar">
-                {/* 1. MODOS FAMILIARES Y GENERALES (FIRST) */}
+                {/* 1. MODOS FAMILIARES Y GENERALES */}
                 <div className="space-y-1">
                   <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest px-1">
-                    👨‍👩‍👧‍👦 Modos Familiares y Generales
+                    {t('custom_family_general_header')}
                   </span>
                   <div className="space-y-1">
                     {familyModes.map((m) => {
@@ -348,10 +348,10 @@ export function CustomChallengesModal({ onClose, onChallengesUpdated, t }: Custo
                   </div>
                 </div>
 
-                {/* 2. MODOS ADULTOS (+18) (SECOND) */}
+                {/* 2. MODOS ADULTOS (+18) */}
                 <div className="space-y-1 pt-2 border-t border-white/10">
                   <span className="text-[9px] font-black text-pink-400 uppercase tracking-widest px-1 flex items-center gap-1">
-                    🔥 Modos Adultos (+18)
+                    {t('custom_adult_header')}
                   </span>
                   <div className="space-y-1">
                     {adultModes.map((m) => {

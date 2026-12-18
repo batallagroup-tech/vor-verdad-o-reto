@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { Trash2, ChevronRight } from 'lucide-react';
 import { Player } from '../types';
 import { PlayerInput } from '../components/PlayerInput';
-import AdMobBanner from '../components/AdMobBanner';
 
 const hapticFeedback = (pattern: number | number[] = 10) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -50,11 +49,11 @@ export function SetupScreen({
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-4 p-3 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-between"
+          className="mb-4 p-3 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-between gap-2"
         >
-          <div className="flex flex-col">
-            <span className="text-xs font-bold text-white">¿Mismos jugadores?</span>
-            <span className="text-[10px] text-slate-400">{recentPlayers.map(p => p.name).join(', ')}</span>
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-bold text-white">{t('same_players')}</span>
+            <span className="text-[10px] text-slate-400 truncate">{recentPlayers.map(p => p.name).join(', ')}</span>
           </div>
           <button
             onClick={() => {
@@ -63,7 +62,7 @@ export function SetupScreen({
             }}
             className="px-3 py-1.5 bg-pink-500 text-white rounded-full font-black text-xs shadow-lg shadow-pink-500/30 shrink-0"
           >
-            Cargar
+            {t('load')}
           </button>
         </motion.div>
       )}
@@ -102,11 +101,7 @@ export function SetupScreen({
         >
           {t('next')} <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
         </button>
-        <AdMobBanner />
       </div>
     </motion.div>
   );
 }
-
-
-

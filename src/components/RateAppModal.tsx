@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Star, Heart, X } from 'lucide-react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const PlayReview = registerPlugin<{ requestReview: () => Promise<{ launched: boolean }> }>('PlayReview');
 
 interface RateAppModalProps {
   onClose: () => void;
   onRate: () => void;
   onNeverShowAgain: () => void;
+  t?: (key: string) => string;
 }
 
-export function RateAppModal({ onClose, onRate, onNeverShowAgain }: RateAppModalProps) {
+export function RateAppModal({ onClose, onRate, onNeverShowAgain, t }: RateAppModalProps) {
   const [rating, setRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.batallagroup.vor';
+
+  const tr = (key: string, fallback: string) => (t ? t(key) : fallback);
 
   const hapticFeedback = (pattern: number | number[] = 15) => {
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -19,20 +25,42 @@ export function RateAppModal({ onClose, onRate, onNeverShowAgain }: RateAppModal
     }
   };
 
-  const handleRate = () => {
-    onRate();
+  const [submitting, setSubmitting] = useState(false);
+
+  const openPlayStore = () => {
     if (typeof window !== 'undefined') {
       window.open(PLAY_STORE_URL, '_system') || (window.location.href = PLAY_STORE_URL);
     }
   };
 
+  const handleRate = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const res = await PlayReview.requestReview();
+        if (res && res.launched) {
+          onRate();
+          return;
+        }
+      }
+    } catch (_) {
+      // Fallback to store listing below
+    }
+    onRate();
+    openPlayStore();
+  };
+
   const selectRating = (stars: number) => {
     setRating(stars);
     hapticFeedback([20, 30]);
-    // Automatically redirect to Play Store after short delightful feedback
-    setTimeout(() => {
-      handleRate();
-    }, 400);
+    if (stars >= 4) {
+      setTimeout(() => {
+        void handleRate();
+      }, 320);
+    } else {
+      onRate();
+    }
   };
 
   const currentDisplayStars = hoverRating || rating;
@@ -64,11 +92,11 @@ export function RateAppModal({ onClose, onRate, onNeverShowAgain }: RateAppModal
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-xl font-black text-white">¿Te estás divirtiendo?</h2>
+          <h2 className="text-xl font-black text-white">{tr('rate_title', '¿Te estás divirtiendo?')}</h2>
           <p className="text-xs text-slate-300 leading-relaxed">
             {rating > 0 
-              ? '¡Muchas gracias! Redirigiendo a Play Store...' 
-              : 'Toca las estrellas para calificar en Play Store y ayudarnos a seguir creando retos gratis.'}
+              ? tr('rate_thanks', '¡Muchas gracias! Redirigiendo a Play Store...') 
+              : tr('rate_desc', 'Toca las estrellas para calificar en Play Store y ayudarnos a seguir creando retos gratis.')}
           </p>
         </div>
 
@@ -86,7 +114,7 @@ export function RateAppModal({ onClose, onRate, onNeverShowAgain }: RateAppModal
                 onMouseLeave={() => setHoverRating(0)}
                 onClick={() => selectRating(star)}
                 className="p-1 cursor-pointer focus:outline-none transition-transform"
-                aria-label={`${star} estrellas`}
+                aria-label={`${star} stars`}
               >
                 <Star 
                   className={`w-7 h-7 transition-all duration-200 ${
@@ -105,21 +133,21 @@ export function RateAppModal({ onClose, onRate, onNeverShowAgain }: RateAppModal
             onClick={handleRate}
             className="w-full py-4 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 rounded-2xl font-black text-sm shadow-lg shadow-amber-500/30 hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2"
           >
-            <Star className="w-4 h-4 fill-slate-950" /> Califícanos en Play Store
+            <Star className="w-4 h-4 fill-slate-950" /> {tr('rate_btn', 'Califícanos en Play Store')}
           </button>
 
           <button
             onClick={onClose}
             className="w-full py-2.5 bg-white/5 text-slate-300 rounded-xl font-bold text-xs hover:bg-white/10 transition-all"
           >
-            Más tarde
+            {tr('rate_later', 'Más tarde')}
           </button>
 
           <button
             onClick={onNeverShowAgain}
             className="w-full text-[10px] text-slate-500 hover:text-slate-400 transition-all underline pt-1"
           >
-            No mostrar de nuevo
+            {tr('rate_never', 'No mostrar de nuevo')}
           </button>
         </div>
       </motion.div>

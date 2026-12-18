@@ -1,7 +1,8 @@
 import { Player, GameMode, Intensity, Challenge } from "../types";
 import { OFFLINE_CHALLENGES } from "../constants";
 import challengesRaw from "../data/challenges.json";
-import { PUNISHMENTS } from "../data/punishments";
+import { PUNISHMENTS, Punishment } from "../data/punishments";
+import { LanguageCode, createTranslator } from "../i18n";
 
 export type InteractionType =
   | 'solo'
@@ -11,6 +12,7 @@ export type InteractionType =
   | 'group_romantic';
 
 export interface StoredChallenge {
+  _idx?: number;
   modeId: string;
   type: 'truth' | 'dare';
   intensity: number;
@@ -23,7 +25,56 @@ export interface StoredChallenge {
   timer?: number;
 }
 
-const ALL_CHALLENGES: StoredChallenge[] = challengesRaw as StoredChallenge[];
+interface IndexedPunishment extends Punishment {
+  _idx: number;
+}
+
+interface LocaleData {
+  challenges: string[];
+  punishments: string[];
+}
+
+const ALL_CHALLENGES: StoredChallenge[] = (challengesRaw as StoredChallenge[]).map((c, idx) => ({
+  ...c,
+  _idx: idx,
+}));
+
+const INDEXED_PUNISHMENTS: IndexedPunishment[] = PUNISHMENTS.map((p, idx) => ({
+  ...p,
+  _idx: idx,
+}));
+
+// Dynamic import map for Vite code-splitting
+const LOCALE_LOADERS: Record<string, () => Promise<{ default: LocaleData }>> = {
+  en: () => import("../data/locales/en.json"),
+  pt: () => import("../data/locales/pt.json"),
+  fr: () => import("../data/locales/fr.json"),
+  de: () => import("../data/locales/de.json"),
+  it: () => import("../data/locales/it.json"),
+  ru: () => import("../data/locales/ru.json"),
+  tr: () => import("../data/locales/tr.json"),
+  id: () => import("../data/locales/id.json"),
+  ko: () => import("../data/locales/ko.json"),
+};
+
+const localeCache: Record<string, LocaleData> = {};
+
+export async function preloadLocale(language: string): Promise<LocaleData | null> {
+  const lang = (language?.split('-')[0] || 'es').toLowerCase();
+  if (lang === 'es') return null;
+  if (localeCache[lang]) return localeCache[lang];
+  const loader = LOCALE_LOADERS[lang];
+  if (!loader) return null;
+  try {
+    const mod = await loader();
+    const data = mod.default || (mod as unknown as LocaleData);
+    localeCache[lang] = data;
+    return data;
+  } catch (err) {
+    console.warn(`Could not load locale pack for ${lang}:`, err);
+    return null;
+  }
+}
 
 const intensityMap: Record<string, number> = {
   low: 1,
@@ -55,23 +106,27 @@ function normalizeKey(text: string): string {
 export function extractDynamicTimer(text: string, defaultTimer: number = 0): number {
   if (!text) return defaultTimer || 0;
 
-  const secondsMatch = text.match(/\b(\d{1,3})\s*(?:segundos|segundo|segs|seg|s)\b/i);
+  const secondsMatch = text.match(
+    /\b(\d{1,3})\s*(?:segundos|segundo|segs|seg|seconds|second|secs|sec|segundos|secondes|sekunden|secondi|секунд|секунды|saniye|detik|초|s)\b/i
+  );
   if (secondsMatch && secondsMatch[1]) {
     const val = parseInt(secondsMatch[1], 10);
     if (val >= 5 && val <= 300) return val;
   }
 
-  if (/\bmedio\s*minuto\b/i.test(text)) {
+  if (/\b(?:medio\s*minuto|half\s*a\s*minute|meio\s*minuto|demi-minute|halbe\s*minute)\b/i.test(text)) {
     return 30;
   }
 
-  const minutesMatch = text.match(/\b(\d{1,2})\s*(?:minutos|minuto|mins|min)\b/i);
+  const minutesMatch = text.match(
+    /\b(\d{1,2})\s*(?:minutos|minuto|mins|min|minutes|minute|minuten|minuti|минут|минуты|минуту|dakika|menit|분)\b/i
+  );
   if (minutesMatch && minutesMatch[1]) {
     const mins = parseInt(minutesMatch[1], 10);
     if (mins >= 1 && mins <= 5) return mins * 60;
   }
 
-  const countMatch = text.match(/\bcuenta[n]?\s*hasta\s*(\d{1,3})\b/i);
+  const countMatch = text.match(/\b(?:cuenta[n]?\s*hasta|count\s*to)\s*(\d{1,3})\b/i);
   if (countMatch && countMatch[1]) {
     const countVal = parseInt(countMatch[1], 10);
     if (countVal >= 5 && countVal <= 120) return countVal;
@@ -146,6 +201,7 @@ export function adaptGenderGrammar(
   if (targetGender) {
     t = t.replace(/\bmíralo\/a\b/gi, isTargetFemale ? 'mírala' : 'míralo');
     t = t.replace(/\bbésalo\/a\b/gi, isTargetFemale ? 'bésala' : 'bésalo');
+    t = t.replace(/\bbesarlo\/a\b/gi, isTargetFemale ? 'besarla' : 'besarlo');
     t = t.replace(/\babrázalo\/a\b/gi, isTargetFemale ? 'abrázala' : 'abrázalo');
     t = t.replace(/\btócalo\/a\b/gi, isTargetFemale ? 'tócala' : 'tócalo');
     t = t.replace(/\bacércalo\/a\b/gi, isTargetFemale ? 'acércala' : 'acércalo');
@@ -159,6 +215,7 @@ export function adaptGenderGrammar(
   const playerSlashReplacements: Array<[RegExp, string, string]> = [
     [/\bborracho\/a\b/gi, 'borracho', 'borracha'],
     [/\bloco\/a\b/gi, 'loco', 'loca'],
+    [/\bloco\(a\)/gi, 'loco', 'loca'],
     [/\bcómodo\/a\b/gi, 'cómodo', 'cómoda'],
     [/\batractivo\/a\b/gi, 'atractivo', 'atractiva'],
     [/\blisto\/a\b/gi, 'listo', 'lista'],
@@ -167,6 +224,7 @@ export function adaptGenderGrammar(
     [/\bdesnudo\/a\b/gi, 'desnudo', 'desnuda'],
     [/\bsentado\/a\b/gi, 'sentado', 'sentada'],
     [/\bpegado\/a\b/gi, 'pegado', 'pegada'],
+    [/\bpegado\(a\)/gi, 'pegado', 'pegada'],
     [/\bvendado\/a\b/gi, 'vendado', 'vendada'],
     [/\bcallado\/a\b/gi, 'callado', 'callada'],
     [/\bquieto\/a\b/gi, 'quieto', 'quieta'],
@@ -179,6 +237,21 @@ export function adaptGenderGrammar(
     [/\btentador\/a\b/gi, 'tentador', 'tentadora'],
     [/\bganador\/a\b/gi, 'ganador', 'ganadora'],
     [/\bun\/a\b/gi, 'un', 'una'],
+    [/\bamigo\/a\b/gi, 'amigo', 'amiga'],
+    [/\bamigos\/as\b/gi, 'amigos', 'amigas'],
+    [/\bebrio\/a\b/gi, 'ebrio', 'ebria'],
+    [/\bprofesor\/a\b/gi, 'profesor', 'profesora'],
+    [/\bhonesto\/a\b/gi, 'honesto', 'honesta'],
+    [/\bhonesto\(a\)/gi, 'honesto', 'honesta'],
+    [/\bbesador\/a\b/gi, 'besador', 'besadora'],
+    [/\bdormido\/a\b/gi, 'dormido', 'dormida'],
+    [/\bsobrio\/a\b/gi, 'sobrio', 'sobria'],
+    [/\bsoltero\/a\b/gi, 'soltero', 'soltera'],
+    [/\badicto\(a\)/gi, 'adicto', 'adicta'],
+    [/\bjefe\/a\b/gi, 'jefe', 'jefa'],
+    [/\benfermo\/a\b/gi, 'enfermo', 'enferma'],
+    [/\bbueno\/a\b/gi, 'bueno', 'buena'],
+    [/\bcompañero\/a\b/gi, 'compañero', 'compañera'],
   ];
 
   for (const [rx, maleForm, femaleForm] of playerSlashReplacements) {
@@ -198,6 +271,9 @@ export function adaptGenderGrammar(
     t = t.replace(/\bquedarte callado\b/gi, 'quedarte callada');
     t = t.replace(/\bquedarte quieto\b/gi, 'quedarte quieta');
   }
+
+  t = t.replace(/([a-záéíóúñ]+)o(?:\/a|\(a\))\b/gi, (_, stem) => `${stem}${isFemale ? 'a' : 'o'}`);
+  t = t.replace(/([a-záéíóúñ]+r)(?:\/a|\(a\))\b/gi, (_, stem) => (isFemale ? `${stem}a` : stem));
 
   return t;
 }
@@ -250,18 +326,11 @@ export function resolveInteractionContext(
     return false;
   });
 
-  // Para retos románticos/físicos: SOLO objetivos que coincidan con MF/MM/FF.
-  // Si el usuario NO seleccionó MF/MM/FF pero seleccionó GROUP:
-  // en grupos mixtos permite sexo opuesto, o si no hay, no fuerza contacto físico del mismo sexo a menos que elijan MM/FF.
   let romanticTargets = pairedTargets;
   if (romanticTargets.length === 0 && !allowsMF && !allowsMM && !allowsFF && allowsGroup) {
     romanticTargets = otherPlayers.filter((t) => t.gender !== player.gender);
   }
 
-  // Para retos sociales (amistosos/grupales sin connotación romántica):
-  // Si hay objetivos de las parejas permitidas (MF/MM/FF), usar esos; si seleccionó GROUP, incluye al grupo.
-  // IMPORTANTE: Si el usuario eligió puros hombres + MF (sin MM ni GROUP), pairedTargets es [] -> socialTargets también es []
-  // para que NO los ponga a interactuar entre ellos como pidió el usuario.
   const socialTargets = allowsGroup ? otherPlayers : pairedTargets;
 
   const isMultiPlayerGroup = otherPlayers.length >= 2;
@@ -299,25 +368,27 @@ function chooseTargetForChallenge(
   return finalPool[Math.floor(Math.random() * finalPool.length)];
 }
 
-const usedPunishments = new Set<string>();
+const usedPunishments = new Set<number>();
 
 function getPunishment(
   mode: GameMode,
   intensity: Intensity,
   playerGender: 'male' | 'female',
+  language: LanguageCode,
+  localeData: LocaleData | null,
   target?: Player
 ): string {
   const intNum = intensityMap[intensity] ?? 3;
   const modeId = mode.id;
 
-  let available = PUNISHMENTS.filter(
+  let available = INDEXED_PUNISHMENTS.filter(
     (p) =>
       p.modo === modeId ||
       (mode.category === 'family' && (p.modo === 'family' || p.modo === 'kids' || p.modo === 'soft'))
   );
 
   if (available.length === 0) {
-    available = PUNISHMENTS;
+    available = INDEXED_PUNISHMENTS;
   }
 
   // Si no hay target válido (ej. puros hombres con MF), evitar castigos que obliguen a interactuar con otro jugador
@@ -330,9 +401,9 @@ function getPunishment(
     }
   }
 
-  let unused = available.filter((p) => !usedPunishments.has(p.texto));
+  let unused = available.filter((p) => !usedPunishments.has(p._idx));
   if (unused.length === 0) {
-    available.forEach((p) => usedPunishments.delete(p.texto));
+    available.forEach((p) => usedPunishments.delete(p._idx));
     unused = available;
   }
 
@@ -340,15 +411,26 @@ function getPunishment(
   const pool = matchIntensity.length > 0 ? matchIntensity : unused;
 
   const picked = pool[Math.floor(Math.random() * pool.length)];
-  usedPunishments.add(picked.texto);
+  usedPunishments.add(picked._idx);
 
-  let pText = picked.texto;
+  let pText =
+    language !== 'es' && localeData?.punishments?.[picked._idx]
+      ? localeData.punishments[picked._idx]
+      : picked.texto;
+
+  const t = createTranslator(language);
   if (target) {
     pText = pText.replace(/tu compañero\/a/gi, target.name);
+    pText = pText.replace(/\{target\}/g, target.name);
   } else {
-    pText = pText.replace(/tu compañero\/a/gi, 'el grupo');
+    pText = pText.replace(/tu compañero\/a/gi, t('group_fallback'));
+    pText = pText.replace(/\{target\}/g, t('group_fallback'));
   }
-  return adaptGenderGrammar(pText, playerGender, target?.gender);
+
+  if (language === 'es') {
+    return adaptGenderGrammar(pText, playerGender, target?.gender);
+  }
+  return pText;
 }
 
 function getCustomChallenges(): StoredChallenge[] {
@@ -368,10 +450,13 @@ export async function fetchChallenge(
   mode: GameMode,
   intensity: Intensity,
   _history: string[],
-  _language: string,
+  language: string,
   otherPlayers: Player[],
   allowedPairings?: string[]
 ): Promise<Challenge> {
+  const lang = ((language?.split('-')[0] || 'es').toLowerCase()) as LanguageCode;
+  const localeData = await preloadLocale(lang);
+
   const playerCount = otherPlayers.length + 1;
   const targetMode = mode.id;
   const historyCount = sessionUsedChallenges.size;
@@ -468,7 +553,9 @@ export async function fetchChallenge(
         finalText = finalText.replace(/\{target\}/g, target.name);
       }
       finalText = finalText.replace(/\{player\}/g, player.name);
-      finalText = adaptGenderGrammar(finalText, player.gender, target?.gender);
+      if (lang === 'es') {
+        finalText = adaptGenderGrammar(finalText, player.gender, target?.gender);
+      }
 
       if (finalText.length > 0 && !finalText.toLowerCase().includes(player.name.toLowerCase())) {
         finalText = `${player.name}: ${finalText}`;
@@ -481,7 +568,7 @@ export async function fetchChallenge(
         type,
         text: finalText,
         intensity,
-        punishment: getPunishment(mode, intensity, player.gender, target),
+        punishment: getPunishment(mode, intensity, player.gender, lang, localeData, target),
         timer: parsedTimer,
       };
     }
@@ -516,14 +603,14 @@ export async function fetchChallenge(
     const category = mode.category === 'adult' ? 'adult' : 'family';
     const list = OFFLINE_CHALLENGES[type][category];
     const rawText = list[Math.floor(Math.random() * list.length)];
-    const adapted = adaptGenderGrammar(rawText, player.gender);
+    const adapted = lang === 'es' ? adaptGenderGrammar(rawText, player.gender) : rawText;
     return {
       id: 'fallback_' + Math.random(),
       type,
       text: `${player.name}: ${adapted}`,
       intensity,
-      punishment: getPunishment(mode, intensity, player.gender, undefined),
-      timer: extractDynamicTimer(adapted, 0),
+      punishment: getPunishment(mode, intensity, player.gender, lang, localeData, undefined),
+      timer: extractDynamicTimer(rawText, 0),
       isFallback: true,
     };
   }
@@ -534,7 +621,6 @@ export async function fetchChallenge(
 
   let finalPool = unplayedCandidates;
   if (interactivePool.length > 0 && soloPool.length > 0) {
-    // En modos de pareja/picantes priorizar interacción (70%) cuando hay pareja compatible, y 50% en modos sociales
     const interWeight = ROMANTIC_MODES.has(targetMode) ? 0.70 : 0.50;
     finalPool = Math.random() < interWeight ? interactivePool : soloPool;
   }
@@ -543,26 +629,35 @@ export async function fetchChallenge(
   sessionUsedChallenges.add(normalizeKey(selected.text));
 
   const target = chooseTargetForChallenge(selected, context);
-  let finalText: string = selected.text || '';
+  const localizedRaw =
+    lang !== 'es' && selected._idx !== undefined && localeData?.challenges?.[selected._idx]
+      ? localeData.challenges[selected._idx]
+      : selected.text || '';
+
+  let finalText: string = localizedRaw;
 
   if (target) {
     finalText = finalText.replace(/\{target\}/g, target.name);
   }
   finalText = finalText.replace(/\{player\}/g, player.name);
-  finalText = adaptGenderGrammar(finalText, player.gender, target?.gender);
+
+  if (lang === 'es') {
+    finalText = adaptGenderGrammar(finalText, player.gender, target?.gender);
+  }
 
   if (finalText.length > 0 && !finalText.toLowerCase().includes(player.name.toLowerCase())) {
     finalText = `${player.name}: ${finalText}`;
   }
 
-  const calculatedTimer = extractDynamicTimer(finalText, selected.timer || 0);
+  // Extract timer from original Spanish text so timers like "30 segundos" always work in every language
+  const calculatedTimer = extractDynamicTimer(selected.text, selected.timer || 0);
 
   return {
     id: 'local_' + Math.random().toString(36).substring(2, 9),
     type,
-    text: finalText || 'Continúa explorando...',
+    text: finalText || '...',
     intensity,
-    punishment: getPunishment(mode, intensity, player.gender, target),
+    punishment: getPunishment(mode, intensity, player.gender, lang, localeData, target),
     timer: calculatedTimer,
   };
 }

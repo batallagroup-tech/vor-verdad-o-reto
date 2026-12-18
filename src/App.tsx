@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { Settings } from 'lucide-react';
+import { Share } from '@capacitor/share';
 import { Player, GameMode, Intensity, Challenge } from './types';
 import { OFFLINE_CHALLENGES } from './constants';
-import { fetchChallenge, resetSessionHistory, clearCache } from './services/challengeService';
+import { fetchChallenge, resetSessionHistory, clearCache, preloadLocale } from './services/challengeService';
 import { initAds } from './services/ads';
 import { soundService } from './services/soundService';
 import { getActiveSeasonalPack } from './services/seasonalService';
+import { LanguageCode, detectInitialLanguage, createTranslator, SUPPORTED_LANGUAGES } from './i18n';
 
 // Screens
 import { SplashScreen } from './screens/SplashScreen';
@@ -31,74 +33,9 @@ const hapticFeedback = (pattern: number | number[] = 10) => {
   }
 };
 
-// ─── Translations ────────────────────────────────────────────────────────────
-const TRANSLATIONS: Record<string, string> = {
-  setup: 'Jugadores',
-  setup_desc: 'Agrega a los participantes.',
-  next: 'Siguiente',
-  play: 'Jugar',
-  truth: 'VERDAD',
-  dare: 'RETO',
-  done: 'Hecho ✅',
-  refuse: 'No quiero ❌',
-  punishment: 'Castigo:',
-  generating: 'CARGANDO...',
-  intensity_title: 'Intensidad',
-  intensity_desc: '¿Qué tan fuerte quieres el juego?',
-  mode_title: 'Modos',
-  back_to_players: 'Volver a Nombres',
-  settings: 'Ajustes',
-  reset: 'Reiniciar Juego',
-  close: 'Cerrar',
-  turn_of: 'Turno de',
-  ready: 'LISTO',
-  start_timer: 'Iniciar Tiempo',
-  time_up: '¡TIEMPO!',
-  pairings_title: 'Interacciones',
-  pairings_desc: '¿Qué tipo de parejas/grupos permites?',
-  pairing_mf: 'Hombre + Mujer',
-  pairing_mm: 'Hombre + Hombre',
-  pairing_ff: 'Mujer + Mujer',
-  pairing_group: 'Todos juntos',
-  adult_modes: 'Modos +18 🔥',
-  family_modes: 'Modos Familiares 👨‍👩‍👧‍👦',
-  male: 'HOMBRE',
-  female: 'MUJER',
-  language_label: 'Idioma',
-  developer_label: 'Desarrollador',
-  version_label: 'Versión',
-  loading: 'Cargando...',
-  progress: 'Progreso',
-  mode_family: 'Familiar',
-  mode_kids: 'Niños',
-  mode_soft: 'Inocente',
-  mode_party: 'Fiesta',
-  mode_school: 'Escuela',
-  mode_deep: 'Profundo',
-  mode_work: 'Colegas',
-  mode_couples: 'Pareja',
-  mode_fwb: 'Amigos con Derechos',
-  mode_dirty: 'Picante',
-  mode_extreme: 'Extremo',
-  mode_casual: 'Sexo Casual',
-  mode_drinking: 'Beberaje',
-  mode_desc_couples: 'Intimidad y romance picante.',
-  mode_desc_fwb: 'Tensión sexual máxima.',
-  mode_desc_dirty: 'Cosas que se ponen calientes.',
-  mode_desc_extreme: 'Sin límites, solo para valientes.',
-  mode_desc_casual: 'Directo al grano.',
-  mode_desc_drinking: '¡Prepara los tragos!',
-  intensity_low: 'Suave',
-  intensity_medium: 'Medio',
-  intensity_high: 'Alto',
-  intensity_progressive: 'Progresivo',
-  intensity_extreme: 'Extremo',
-};
-
-const t = (key: string): string => TRANSLATIONS[key] ?? key;
-
 // ─── App ─────────────────────────────────────────────────────────────────────
 export default function App() {
+  const [language, setLanguage] = useState<LanguageCode>(() => detectInitialLanguage());
   const [screen, setScreen] = useState<Screen>('splash');
   const [players, setPlayers] = useState<Player[]>([]);
   const [selectedModes, setSelectedModes] = useState<GameMode[]>([]);
@@ -126,9 +63,20 @@ export default function App() {
   const [timerActive, setTimerActive] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // ── Init ads once and load recent players ───────────────────────────────────
+  const t = createTranslator(language);
+
+  const handleChangeLanguage = (newLang: LanguageCode) => {
+    setLanguage(newLang);
+    try {
+      localStorage.setItem('vor_language', newLang);
+    } catch (_) {}
+    preloadLocale(newLang);
+  };
+
+  // ── Init ads once, preload locale, and load recent players ─────────────────
   useEffect(() => {
     initAds();
+    preloadLocale(language);
     try {
       const saved = localStorage.getItem('vor_recent_players');
       if (saved) {
@@ -219,13 +167,7 @@ export default function App() {
     hapticFeedback(20);
     soundService.playCardFlipSound();
     if (allowedPairings.length === 0) {
-      const hasMale = players.some((p) => p.gender === 'male');
-      const hasFemale = players.some((p) => p.gender === 'female');
-      if (hasMale && hasFemale) {
-        setAllowedPairings(['MF']);
-      } else {
-        setAllowedPairings(['MF']);
-      }
+      setAllowedPairings(['MF']);
     }
     if (players.length >= 2) {
       setScreen('pairings');
@@ -273,7 +215,7 @@ export default function App() {
 
     try {
       const challenge = await fetchChallenge(
-        type, player, randomMode, intensity, history, 'es', otherPlayers, allowedPairings
+        type, player, randomMode, intensity, history, language, otherPlayers, allowedPairings
       );
       setCurrentChallenge(challenge);
       setHistory((prev) => [...prev, challenge.id ?? challenge.text]);
@@ -286,7 +228,7 @@ export default function App() {
         type,
         text: `${player.name}: ${text}`,
         intensity,
-        punishment: 'Toma un shot o haz 10 flexiones.',
+        punishment: t('fallback_punishment'),
         isFallback: true,
       };
       setCurrentChallenge(fallback);
@@ -320,18 +262,14 @@ export default function App() {
     }));
 
     if (jokerType === 'shield') {
-      // Escudo: salva inmediatamente y salta al siguiente jugador
       soundService.playSuccessSound();
       nextTurn();
     } else if (jokerType === 'double') {
-      // Doble o nada: activa el multiplicador
       setIsDoubleOrNothing(true);
     } else if (jokerType === 'pass' && targetPlayer && currentChallenge) {
-      // Pasar reto: transfiere el desafío al jugador elegido
       const newTargetIndex = players.findIndex(p => p.id === targetPlayer.id);
       if (newTargetIndex !== -1) {
         setTurnIndex(newTargetIndex);
-        // Reemplazar nombre en texto si aplicaba
         const updatedText = currentChallenge.text.replace(new RegExp(currentPlayer.name, 'g'), targetPlayer.name);
         setCurrentChallenge({
           ...currentChallenge,
@@ -353,9 +291,22 @@ export default function App() {
     hapticFeedback(20);
     soundService.playCardFlipSound();
     if (!currentChallenge) return;
-    const text = `${t('turn_of')} ${players[turnIndex].name}\n\n${currentChallenge.type === 'truth' ? t('truth') : t('dare')}: ${currentChallenge.text}\n\n${t('punishment')} ${currentChallenge.punishment}\n\nJugando VOR - Batalla Group`;
+    const playUrl = 'https://play.google.com/store/apps/details?id=com.batallagroup.vor';
+    const cta = language.startsWith('es')
+      ? `\n\n📲 Juega Verdad o Reto (VOR) gratis:\n${playUrl}`
+      : `\n\n📲 Play Truth or Dare (VOR) free on Google Play:\n${playUrl}`;
+    const text = `🔥 ${t('turn_of')} ${players[turnIndex].name}\n\n${currentChallenge.type === 'truth' ? t('truth') : t('dare')}: "${currentChallenge.text}"\n\n💀 ${t('punishment')} ${currentChallenge.punishment}${cta}`;
+    try {
+      await Share.share({
+        title: language.startsWith('es') ? 'VOR - Verdad o Reto' : 'VOR - Truth or Dare',
+        text,
+        url: playUrl,
+        dialogTitle: language.startsWith('es') ? 'Compartir reto' : 'Share challenge',
+      });
+      return;
+    } catch (_) {}
     if (navigator.share) {
-      try { await navigator.share({ title: 'VOR', text }); } catch (_) {}
+      try { await navigator.share({ title: 'VOR', text, url: playUrl }); } catch (_) {}
     } else {
       try { await navigator.clipboard.writeText(text); } catch (_) {}
     }
@@ -385,7 +336,8 @@ export default function App() {
   // ── Render ────────────────────────────────────────────────────────────────
   const currentPlayer = players[turnIndex];
   const currentJokers = currentPlayer ? (playerJokers[currentPlayer.id] || { pass: true, double: true, shield: true }) : { pass: true, double: true, shield: true };
-  const activeSeasonal = getActiveSeasonalPack();
+  const activeSeasonal = getActiveSeasonalPack(language);
+  const currentLangMeta = SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
 
   return (
     <div className={`bg-black text-white font-sans selection:bg-pink-500/30 overflow-x-hidden relative ${screen === 'mode' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'}`}>
@@ -400,7 +352,7 @@ export default function App() {
             <div className="flex flex-col">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] font-black text-pink-500 uppercase tracking-[0.3em]">
-                  {screen.toUpperCase()}
+                  {t(`screen_${screen}`)}
                 </span>
                 {activeSeasonal && (
                   <span
@@ -421,12 +373,14 @@ export default function App() {
                 )}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => { hapticFeedback(20); soundService.playCardFlipSound(); setShowSettings(true); }}
-                className="p-3 rounded-full bg-white/5 hover:bg-white/10 transition-all border border-white/10"
+                className="px-2.5 py-2 rounded-full bg-white/5 hover:bg-white/10 transition-all border border-white/10 flex items-center gap-1.5"
+                aria-label={t('settings')}
               >
-                <Settings className="w-5 h-5 text-slate-400" />
+                <span className="text-sm leading-none">{currentLangMeta.flag}</span>
+                <Settings className="w-4 h-4 text-slate-400" />
               </button>
             </div>
           </header>
@@ -464,6 +418,7 @@ export default function App() {
           {screen === 'mode' && (
             <ModeScreen
               key="mode"
+              language={language}
               selectedModes={selectedModes}
               handleModeToggle={handleModeToggle}
               showAdultModes={showAdultModes}
@@ -531,10 +486,13 @@ export default function App() {
                 setShowAgeVerification(false);
                 setPendingMode(null);
               }}
+              t={t}
             />
           )}
           {showSettings && (
             <SettingsModal
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
               onClose={() => setShowSettings(false)}
               onReset={resetGame}
               onGoToSetup={() => {
