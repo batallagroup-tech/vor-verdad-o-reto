@@ -54,13 +54,9 @@ export function RateAppModal({ onClose, onRate, onNeverShowAgain, t }: RateAppMo
   const selectRating = (stars: number) => {
     setRating(stars);
     hapticFeedback([20, 30]);
-    if (stars >= 4) {
-      setTimeout(() => {
-        void handleRate();
-      }, 320);
-    } else {
-      onRate();
-    }
+    setTimeout(() => {
+      void handleRate();
+    }, 280);
   };
 
   const currentDisplayStars = hoverRating || rating;

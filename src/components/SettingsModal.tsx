@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RotateCcw, User, Sparkles, Share2, Loader2, Globe, Check, X } from 'lucide-react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { shareAppWithImage } from '../services/shareService';
+
+const PlayReview = registerPlugin<{ requestReview: () => Promise<{ launched: boolean }> }>('PlayReview');
 import { soundService } from '../services/soundService';
 import { APP_VERSION } from '../version';
 import { LanguageCode, SUPPORTED_LANGUAGES } from '../i18n';
@@ -115,8 +118,14 @@ export function SettingsModal({
           </button>
 
           <button
-            onClick={() => {
+            onClick={async () => {
               hapticFeedback(20);
+              try {
+                if (Capacitor.isNativePlatform()) {
+                  const res = await PlayReview.requestReview();
+                  if (res && res.launched) return;
+                }
+              } catch (_) {}
               const url = 'https://play.google.com/store/apps/details?id=com.batallagroup.vor';
               if (typeof window !== 'undefined') window.open(url, '_system') || (window.location.href = url);
             }}

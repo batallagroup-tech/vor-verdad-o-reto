@@ -49,7 +49,13 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showCustomChallenges, setShowCustomChallenges] = useState(false);
   const [showAdultModes, setShowAdultModes] = useState(true);
-  const [ageVerified, setAgeVerified] = useState(false);
+  const [ageVerified, setAgeVerified] = useState(() => {
+    try {
+      return localStorage.getItem('vor_age_verified') === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
   const [showAgeVerification, setShowAgeVerification] = useState(false);
   const [pendingMode, setPendingMode] = useState<GameMode | null>(null);
   const [recentPlayers, setRecentPlayers] = useState<Player[]>([]);
@@ -270,7 +276,7 @@ export default function App() {
       const newTargetIndex = players.findIndex(p => p.id === targetPlayer.id);
       if (newTargetIndex !== -1) {
         setTurnIndex(newTargetIndex);
-        const updatedText = currentChallenge.text.replace(new RegExp(currentPlayer.name, 'g'), targetPlayer.name);
+        const updatedText = currentChallenge.text.split(currentPlayer.name).join(targetPlayer.name);
         setCurrentChallenge({
           ...currentChallenge,
           text: updatedText.startsWith(targetPlayer.name) ? updatedText : `${targetPlayer.name}, ${updatedText}`
@@ -476,6 +482,9 @@ export default function App() {
             <AgeVerificationModal
               onConfirm={() => {
                 setAgeVerified(true);
+                try {
+                  localStorage.setItem('vor_age_verified', 'true');
+                } catch (_) {}
                 if (pendingMode) {
                   setSelectedModes((prev) => [...prev, pendingMode]);
                   setPendingMode(null);

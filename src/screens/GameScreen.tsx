@@ -514,25 +514,25 @@ export function GameScreen({
               </motion.div>
             )}
           </AnimatePresence>
-
-          <AnimatePresence>
-            {showRateModal && (
-              <RateAppModal
-                onClose={() => setShowRateModal(false)}
-                onRate={() => {
-                  if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
-                  setShowRateModal(false);
-                }}
-                onNeverShowAgain={() => {
-                  if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
-                  setShowRateModal(false);
-                }}
-                t={t}
-              />
-            )}
-          </AnimatePresence>
         </motion.div>
       )}
+
+      <AnimatePresence>
+        {showRateModal && (
+          <RateAppModal
+            onClose={() => setShowRateModal(false)}
+            onRate={() => {
+              if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
+              setShowRateModal(false);
+            }}
+            onNeverShowAgain={() => {
+              if (typeof window !== 'undefined') localStorage.setItem('vor_has_rated', 'true');
+              setShowRateModal(false);
+            }}
+            t={t}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

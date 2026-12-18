@@ -272,8 +272,8 @@ export function adaptGenderGrammar(
     t = t.replace(/\bquedarte quieto\b/gi, 'quedarte quieta');
   }
 
-  t = t.replace(/([a-záéíóúñ]+)o(?:\/a|\(a\))\b/gi, (_, stem) => `${stem}${isFemale ? 'a' : 'o'}`);
-  t = t.replace(/([a-záéíóúñ]+r)(?:\/a|\(a\))\b/gi, (_, stem) => (isFemale ? `${stem}a` : stem));
+  t = t.replace(/([a-záéíóúñ]+)o(?:\/a\b|\(a\))/gi, (_, stem) => `${stem}${isFemale ? 'a' : 'o'}`);
+  t = t.replace(/([a-záéíóúñ]+r)(?:\/a\b|\(a\))/gi, (_, stem) => (isFemale ? `${stem}a` : stem));
 
   return t;
 }
